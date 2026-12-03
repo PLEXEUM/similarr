@@ -219,6 +219,7 @@ def get_config() -> Config:
     logger.info(f"Radarr URL: {config.radarr_url}")
     logger.info(f"Similarity mode: {config.similarity_mode}")
     logger.info(f"Recent days: {config.recent_days}")
+    logger.info(f"Skip hours (cooldown): {config.skip_hours}")
     logger.info(f"Max similar per source: {config.max_similar_per_source}")
     logger.info(f"Max additions per run: {config.max_additions_per_run}")
     logger.info(f"Min TMDB rating: {config.min_tmdb_rating}")
