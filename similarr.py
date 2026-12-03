@@ -1180,6 +1180,9 @@ async def main():
             logger.debug(f"✗ '{source_title} ({source_year})' → No new similar movies to add")
             record_processed_source(source_tmdb_id, source_title, 0, processed_sources)
             sources_processed += 1
+
+    skipped_sources = len(recently_played) - sources_processed
+    logger.info(f"Source processing complete: {sources_processed} processed, {skipped_sources} skipped (cooldown/limits)")
     
     # Step 6: Save results
     logger.info("Step 6: Saving run results...")
