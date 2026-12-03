@@ -221,7 +221,7 @@ To enable DEBUG, change `LOG_LEVEL=DEBUG` in `.env` and restart:
 docker-compose restart
 ```
 
-Log rotation: Keeps last 1000 lines when file exceeds 10MB.
+Log rotation: Rotates daily at midnight, keeps the last 5 daily logs.
 
 ---
 

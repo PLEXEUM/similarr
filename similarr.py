@@ -16,6 +16,7 @@ from dataclasses import dataclass, asdict
 
 import httpx
 from dotenv import load_dotenv
+from logging.handlers import TimedRotatingFileHandler
 
 # ============================================================================
 # Setup
@@ -40,7 +41,11 @@ logging.basicConfig(
     format="%(asctime)s [%(levelname)s] %(message)s",
     datefmt="%Y-%m-%d %H:%M:%S",
     handlers=[
-        logging.FileHandler(LOG_DIR / "similarr.log"),
+        TimedRotatingFileHandler(
+            LOG_DIR / "similarr.log",
+            when="midnight",
+            backupCount=5
+        ),
         logging.StreamHandler(sys.stdout)
     ]
 )
