@@ -46,6 +46,12 @@ logging.basicConfig(
 )
 logger = logging.getLogger("similarr")
 
+
+# Retention: prune added_movies history older than this many days.
+# Keeps the state file bounded while allowing deleted-from-Radarr titles
+# to become eligible for re-suggestion after ~6 months.
+ADDED_MOVIES_RETENTION_DAYS = 180
+
 # ============================================================================
 # Configuration Validation
 # ============================================================================
@@ -716,20 +722,50 @@ def load_last_run_state() -> Dict:
         logger.warning(f"Failed to load last run state: {e}")
         return {"processed_sources": {}, "added_movies": {}}
 
-def save_last_run_state(processed_sources: Dict, added_movies: Dict):
-    """Save the current run state to JSON file."""
+def save_last_run_state(processed_sources: Dict, added_movies: Dict, skip_hours: int):
+    """Prune stale state, then save the current run state to JSON file."""
     state_file = LOG_DIR / "similarr_last_run.json"
-    
+
+    now = datetime.now()
+
+    # Prune processed_sources older than SKIP_HOURS (already dead data)
+    source_cutoff = now - timedelta(hours=skip_hours)
+    pruned_sources = {}
+    for key, entry in processed_sources.items():
+        try:
+            processed_at = datetime.fromisoformat(entry.get("processed_at", ""))
+            if processed_at >= source_cutoff:
+                pruned_sources[key] = entry
+        except (ValueError, TypeError):
+            # Keep malformed/unparseable entries rather than silently dropping them
+            pruned_sources[key] = entry
+    sources_dropped = len(processed_sources) - len(pruned_sources)
+
+    # Prune added_movies older than ADDED_MOVIES_RETENTION_DAYS
+    added_cutoff = now - timedelta(days=ADDED_MOVIES_RETENTION_DAYS)
+    pruned_added = {}
+    for key, entry in added_movies.items():
+        try:
+            added_at = datetime.fromisoformat(entry.get("added_at", ""))
+            if added_at >= added_cutoff:
+                pruned_added[key] = entry
+        except (ValueError, TypeError):
+            pruned_added[key] = entry
+    added_dropped = len(added_movies) - len(pruned_added)
+
+    if sources_dropped or added_dropped:
+        logger.debug(f"Pruned {sources_dropped} stale processed_sources, {added_dropped} stale added_movies")
+
     state = {
-        "timestamp": datetime.now().isoformat(),
-        "processed_sources": processed_sources,
-        "added_movies": added_movies
+        "timestamp": now.isoformat(),
+        "processed_sources": pruned_sources,
+        "added_movies": pruned_added
     }
     
     try:
         with open(state_file, "w") as f:
             json.dump(state, f, indent=2)
-        logger.debug(f"Saved run state with {len(processed_sources)} processed sources")
+        logger.debug(f"Saved run state with {len(pruned_sources)} processed sources")
     except Exception as e:
         logger.error(f"Failed to save run state: {e}")
 
@@ -923,29 +959,6 @@ class SimilarityEngine:
                     skipped_count += 1
                     continue
             
-            # Runtime filter
-            if self.config.min_runtime > 0:
-                # Runtime is in the candidate dict from TMDB details
-                runtime = candidate.get("runtime")
-                if runtime:
-                    if runtime < self.config.min_runtime:
-                        logger.debug(f"Skipping {candidate['title']}: runtime {runtime}min < {self.config.min_runtime}min")
-                        continue
-                else:
-                    # If runtime is missing, we could either skip or allow
-                    # Let's skip if runtime is missing and filter is enabled (safe approach)
-                    logger.debug(f"Skipping {candidate['title']}: runtime data missing")
-                    continue
-
-            # Collection filter - only add movies NOT in a collection
-            if self.config.only_solo_movies:
-                belongs_to_collection = candidate.get("belongs_to_collection")
-                if belongs_to_collection:
-                    collection_name = belongs_to_collection.get("name", "Unknown Collection")
-                    logger.debug(f"Skipping {candidate['title']}: belongs to collection '{collection_name}'")
-                    self.skipped_collection_count += 1  # <-- ADD THIS LINE
-                    continue
-            
             filtered.append(candidate)
         
         # Sort by rating (highest first), TMDB results prioritized over LLM for same rating
@@ -1039,7 +1052,7 @@ async def main():
     
     if not recently_played:
         logger.info("No recently played movies found")
-        save_last_run_state(processed_sources, added_movies)
+        save_last_run_state(processed_sources, added_movies, config.skip_hours)
         logger.info("Similarr Complete - Nothing to process")
         return
     
@@ -1165,10 +1178,10 @@ async def main():
     
     # Step 6: Save results
     logger.info("Step 6: Saving run results...")
-    save_last_run_state(processed_sources, added_movies)
+    save_last_run_state(processed_sources, added_movies, config.skip_hours)
     
     # Save detailed results to JSON
-    results_file = LOG_DIR / "similarr_last_run.json"
+    results_file = LOG_DIR / "similarr_last_run_results.json"
     full_results = {
         "timestamp": datetime.now().isoformat(),
         "dry_run": config.dry_run,

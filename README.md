@@ -167,7 +167,7 @@ docker exec -it similarr python /app/similarr.py
 - **Radarr UI** – New movies will appear in your library
 - **Docker logs** – `docker logs similarr`
 - **Log file** – `logs/similarr.log`
-- **Last run results** – `logs/similarr_last_run.json`
+- **Last run results** – `logs/similarr_last_run_results.json`
 
 ---
 
@@ -274,7 +274,8 @@ Log rotation: Keeps last 1000 lines when file exceeds 10MB.
 | `similarr.py` | Main script |
 | `config/.env` | Your settings (you create this) |
 | `logs/similarr.log` | Script output |
-| `logs/similarr_last_run.json` | Last run results (detailed) |
+| `logs/similarr_last_run.json` | Internal state for cross-run cooldown & dedup (auto-pruned: processed sources older than `SKIP_HOURS`, added-movie history older than 180 days) |
+| `logs/similarr_last_run_results.json` | Last run results (detailed) |
 
 ---
 
