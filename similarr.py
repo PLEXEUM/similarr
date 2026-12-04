@@ -47,7 +47,7 @@ logging.basicConfig(
             backupCount=5,
             utc=False,           # Use local time (matches your TZ=America/New_York)
             delay=False,         # Open the file immediately
-            encoding="utf-8"     # Prevent encoding issues
+            encoding="utf-8",    # Prevent encoding issues
         ),
         logging.StreamHandler(sys.stdout)
     ]
