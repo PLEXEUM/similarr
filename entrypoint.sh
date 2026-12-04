@@ -42,4 +42,4 @@ echo "Manual run: docker exec -it similarr python /app/similarr.py"
 echo ""
 
 # Keep the container alive (logs flow to Docker via Python's StreamHandler)
-tail -f /dev/null
+tail -F /app/logs/similarr.log
