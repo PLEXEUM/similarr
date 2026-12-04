@@ -7,5 +7,4 @@ services:
       - ./config/.env:/app/config/.env:ro
       - ./logs:/app/logs
     environment:
-      - TZ=America/New_York
-      - CRON_SCHEDULE=0 6 * * *
+      - CRON_SCHEDULE=0 11 * * *  # 6 AM ET (winter/EST). Summer/EDT: 0 10 * * *

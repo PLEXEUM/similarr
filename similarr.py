@@ -36,6 +36,11 @@ LOG_LEVEL = os.getenv("LOG_LEVEL", "INFO").upper()
 for handler in logging.root.handlers[:]:
     logging.root.removeHandler(handler)
 
+import time
+os.environ["TZ"] = "UTC"
+if hasattr(time, "tzset"):
+    time.tzset()
+
 logging.basicConfig(
     level=getattr(logging, LOG_LEVEL, logging.INFO),
     format="%(asctime)s [%(levelname)s] %(message)s",
@@ -45,9 +50,9 @@ logging.basicConfig(
             LOG_DIR / "similarr.log",
             when="midnight",
             backupCount=5,
-            utc=False,           # Use local time (matches your TZ=America/New_York)
-            delay=False,         # Open the file immediately
-            encoding="utf-8",    # Prevent encoding issues
+            utc=True,          # rotate at UTC midnight
+            delay=False,
+            encoding="utf-8"
         ),
         logging.StreamHandler(sys.stdout)
     ]
@@ -217,6 +222,7 @@ def get_config() -> Config:
         logger.info("Similarr Starting (DRY RUN MODE - No changes will be made)")
     else:
         logger.info("Similarr Starting")
+    logger.info("(All timestamps below are UTC)")
     logger.info("=" * 50)
     logger.info(f"Plex URL: {config.plex_url}")
     logger.info(f"Radarr URL: {config.radarr_url}")
